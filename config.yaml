@@ -1,0 +1,292 @@
+hc_sub: &hc_sub
+  enable: true
+  url: https://cp.cloudflare.com
+  interval: 300
+  timeout: 1000
+  tolerance: 100
+
+ua: &ua
+  User-Agent:
+    - "clash-verge/v2.2.3"
+    - "ClashMetaForAndroid/2.11.2.Meta"
+    - "ClashforWindows/0.19.23"
+    - "clash.meta"
+    - "mihomo"
+
+exf: &exf "套餐|重置|剩余|到期|订阅|群|账户|流量|有效期|时间|官网|失联|余额|分享|免翻|邀请|地址"
+
+provider_base: &provider_base
+  type: http
+  interval: 3600
+  health-check: *hc_sub
+  header: *ua
+  exclude-filter: *exf
+
+proxy-providers:
+  赔钱:
+    <<: *provider_base
+    url: ""
+    path: ./proxy_providers/subs.yaml
+  捡的:
+    <<: *provider_base
+    url: ""
+    path: ./proxy_providers/rush.yaml
+  FreeSub:
+    <<: *provider_base
+    url: ""
+    path: ./proxy_providers/FreeSub.yaml
+
+mixed-port: 7890
+socks-port: 7891
+redir-port: 9797
+tproxy-port: 9898
+mode: Rule
+bind-address: '*'
+ipv6: true
+allow-lan: true
+unified-delay: true
+tcp-concurrent: true
+disable-keep-alive: true
+log-level: error
+find-process-mode: always
+external-controller: 0.0.0.0:9090
+external-ui: ./dashboard
+# external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip"
+external-ui-url: "https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip"
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+sniffer:
+  enable: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+
+tun:
+  exclude-uid: []
+  enable: true
+  device: meta
+  stack: gvisor
+  dns-hijack: [any:53, tcp://any:53]
+  udp-timeout: 300
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+  route-exclude-address-set:
+    - Private_IP
+  exclude-package:
+    - com.sega.pjsekai
+    - com.predidit.kazumi
+    - com.mountains.hills
+
+
+dns:
+  enable: true
+  ipv6: true
+  listen: 0.0.0.0:1053
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fdfe:dcba:9876::1/64
+  fake-ip-filter-mode: rule
+  fake-ip-filter:
+    - RULE-SET,Fake-IP-Filter,real-ip
+    - RULE-SET,CN_Domain,real-ip
+    - RULE-SET,DIRECT,real-ip
+    - RULE-SET,Private_Domain,real-ip
+    - DOMAIN-KEYWORD,mtalk,real-ip
+  default-nameserver:
+    - 223.5.5.5
+    - 1.12.12.12
+    - 8.8.8.8
+    - 1.0.0.1
+  proxy-server-nameserver:
+    - 223.5.5.5
+  nameserver-policy:
+    # "rule-set:AD_Reject":
+      # - rcode://name_error
+    "rule-set:CN_Domain":
+      - 223.5.5.5
+  nameserver:
+    - 8.8.8.8
+
+proxies:
+  - {name: DNS_Hijack, type: dns}
+  - {name: 拒绝连接, type: reject}
+
+proxy-groups:
+  - name: 代理
+    type: select
+    proxies: [海外-自动,海外-手动,下载,薅]
+    exclude-type: "dns"
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Proxy.png
+
+  # - name: 国内
+    # type: url-test
+    # proxies: [DIRECT,REJECT,DNS_Hijack,REJECT-DROP]
+    # exclude-type: "dns"
+    # icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/China.png
+    
+  - name: AI
+    type: url-test
+    include-all: true
+    exclude-type: "dns"
+    filter: "^(?=.*(美国|🇺🇸)).*$"
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/AI.png
+
+  - name: 日本分流
+    type: url-test
+    include-all: true
+    exclude-type: "dns"
+    filter: "^(?=.*(🇯🇵|日本|川日|东京|大阪|泉日|埼玉|沪日|深日|JP|Japan)).*$"
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Japan.png
+
+  - name: 下载
+    type: url-test
+    exclude-type: "dns"
+    # filter: "0.1倍"
+    # include-all: true
+    use: [捡的]
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Download.png
+    
+  - name: 海外-自动
+    type: url-test
+    url: https://www.google.com/generate_204
+    interval: 300
+    include-all: true
+    exclude-type: "dns"
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Area.png
+    
+  - name: 海外-手动
+    type: select
+    url: https://www.google.com/generate_204
+    interval: 300
+    include-all: true
+    exclude-type: "dns"
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Area.png
+  
+  - name: 广告出口
+    type: select
+    proxies: [REJECT,PASS,REJECT-DROP]
+    exclude-type: "dns"
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Advertising.png
+
+  - name: 漏网之鱼
+    type: select
+    proxies: [代理,DIRECT]
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Final.png
+
+  - name: 薅
+    type: url-test
+    exclude-type: "dns"
+    use: [捡的]
+    icon: https://v6.gh-proxy.org/https://raw.githubusercontent.com/Koolson/Qure/refs/heads/master/IconSet/Color/Proxy.png
+    
+rule-anchor:
+  Domain: &Domain {type: http, behavior: domain, format: mrs, interval: 86400, proxy: DIRECT}
+
+  IPCIDR: &IPCIDR {type: http, behavior: ipcidr, format: mrs, interval: 86400, proxy: DIRECT}
+
+  local: &local {type: file, behavior: classical, format: text}
+  
+  Classical: &Classical {type: http, behavior: classical, format: text, interval: 86400, proxy: DIRECT}
+
+rule-providers:
+  DIRECT:
+    <<: *local
+    path: ./rule_providers/DIRECT.list
+
+  # proxy_list:
+    # <<: *local
+    # path: ./rule_providers/proxy_list.list
+    
+  Fake-IP-Filter:
+    <<: *Domain
+    path: ./rule_providers/Fake-IP-Filter.mrs
+    url: "https://v6.gh-proxy.org/https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/fakeip-filter.mrs"
+
+  Proxy_Domain:
+    <<: *Domain
+    path: ./rule_providers/Proxy_Domain.mrs
+    url: "https://v6.gh-proxy.org/https://github.com/DustinWin/ruleset_geodata/raw/refs/heads/mihomo-ruleset/proxy.mrs"
+
+  CN_IP:
+    <<: *IPCIDR
+    path: ./rule_providers/CN_IP.mrs
+    url: "https://v6.gh-proxy.org/https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo/geoip/cn.mrs"
+
+  CN_Domain:
+    <<: *Domain
+    path: ./rule_providers/CN_Domain.mrs
+    url: "https://v6.gh-proxy.org/https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo/geosite/cn.mrs"
+  
+  Private_IP:
+    <<: *IPCIDR
+    path: ./rule_providers/Private_IP.mrs
+    url: "https://v6.gh-proxy.org/https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo/geoip/private.mrs"
+  
+  Private_Domain:
+    <<: *Domain
+    path: ./rule_providers/private_domain.mrs
+    url: "https://v6.gh-proxy.org/https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo/geosite/private.mrs"
+
+  AD_Reject:
+    <<: *Domain
+    path: ./rule_providers/AD_Reject.mrs
+    url: "https://v6.gh-proxy.org/https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/adblockmihomo.mrs"
+
+  # FCM:
+    # <<: *Domain
+    # path: ./rule_providers/FCM.mrs
+    # url: "https://v6.gh-proxy.org/https://github.com/QuixoticHeart/rule-set/raw/refs/heads/ruleset/meta/domain/googlefcm.mrs"
+    
+  # GoogleFCM:
+    # <<: *Domain
+    # path: ./rule_providers/GoogleFCM.mrs
+    # url: 'https://github.com/GitMetaio/rule/raw/refs/heads/master/rule/Clash/GoogleFCM/GoogleFCM_OCD_Domain.mrs'
+
+  AI_Domain:
+    <<: *Domain
+    path: ./rule_providers/AI_Domain.mrs
+    url: "https://v6.gh-proxy.com/https://raw.githubusercontent.com/QuixoticHeart/rule-set/refs/heads/ruleset/meta/domain/ai.mrs"
+
+  AI_IP:
+    <<: *IPCIDR
+    path: ./rule_providers/AI_IP.mrs
+    url: "https://v6.gh-proxy.com/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/refs/heads/meta/geo/geoip/ai.mrs"
+    
+  Telegram_Domain:
+    <<: *Domain
+    path: ./rule_providers/Telegram_Domainm.mrs
+    url: "https://v6.gh-proxy.com/https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo-lite/geosite/telegram.mrs"
+
+  Telegram_IP:
+    <<: *IPCIDR
+    path: ./rule_providers/Telegram_IP.mrs
+    url: "https://v6.gh-proxy.com/https://github.com/MetaCubeX/meta-rules-dat/raw/refs/heads/meta/geo-lite/geoip/telegram.mrs"
+
+  Discord_Domain:
+    <<: *Domain
+    path: ./rule_providers/Discord.mrs
+    url: "https://v6.gh-proxy.com/https://github.com/peiyingyao/Rule-for-OCD/raw/refs/heads/master/rule/Clash/Discord/Discord_OCD_Domain.mrs"
+    
+rules:
+  - DST-PORT,53,DNS_Hijack
+  - RULE-SET,DIRECT,DIRECT
+  - DOMAIN-KEYWORD,fate-go.jp,DIRECT
+  - RULE-SET,AD_Reject,广告出口
+  - OR,((RULE-SET,Telegram_Domain),(RULE-SET,Telegram_IP,no-resolve)),代理
+  - RULE-SET,Discord_Domain,代理
+  - AND,((IN-PORT,7891),(OR,((RULE-SET,CN_IP,no-resolve),(RULE-SET,CN_Domain),(RULE-SET,Private_IP),(RULE-SET,Private_Domain),(DOMAIN-KEYWORD,gh-proxy)))),DIRECT
+  - IN-PORT,7891,下载
+  - OR,((RULE-SET,AI_Domain),(RULE-SET,AI_IP,no-resolve)),AI
+  - RULE-SET,Proxy_Domain,代理
+  - OR,((RULE-SET,CN_IP,no-resolve),(RULE-SET,CN_Domain),(RULE-SET,Private_IP),(RULE-SET,Private_Domain),(DOMAIN-KEYWORD,gh-proxy)),DIRECT
+  - MATCH,漏网之鱼
